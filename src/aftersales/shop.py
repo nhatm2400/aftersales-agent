@@ -411,13 +411,13 @@ class Shop:
         return {"done": "request sent, a staff member must approve it", "amount": amount}
 
     def request_recovery(self, chat_id: str, order_id: str, correct_account: str) -> dict:
-        account = correct_account.strip()
+        account = re.sub("[ .-]", "", correct_account)
         with self.writing() as db:
             order = self.owned(db, chat_id, order_id)
             verdict = rules.recover(order, self.now())
             self.allow(verdict)
             if self.enforce and not self.wrote(db, chat_id, order, account):
-                raise Refused("the customer has not written the right game account id, ask for it")
+                raise Refused("the right account must be a number the customer wrote, ask for it")
             if account == order.account:
                 raise Refused("this is the account the order already has, ask for the right one")
             if verdict.why == "fix_account":
@@ -436,13 +436,17 @@ class Shop:
         return {"done": "request sent, staff will try, without a guarantee", "account": account}
 
     def wrote(self, db, chat_id: str, order: Order, account: str) -> bool:
-        """Chính khách đã viết số này, và đó không phải số điện thoại của họ."""
+        """Chính khách đã viết nguyên số này, và đó không phải số điện thoại của họ."""
         query = "SELECT text FROM messages WHERE chat_id = ? AND role = ?"
-        said = " ".join(row["text"] for row in db.execute(query, (chat_id, CUSTOMER)))
+        said = "\n".join(row["text"] for row in db.execute(query, (chat_id, CUSTOMER)))
         query = "SELECT phone FROM customers WHERE id = ?"
         phone = db.execute(query, (order.customer_id,)).fetchone()["phone"]
-        key = id_key(account)
-        return key != "" and key in id_key(said) and phone_key(account) != phone_key(phone)
+        whole = rf"(?<!\d){'[ .-]?'.join(account)}(?!\d)"
+        return (
+            account.isdecimal()
+            and re.search(whole, said) is not None
+            and phone_key(account) != phone_key(phone)
+        )
 
     def hand_off(self, chat_id: str, reason: str) -> dict:
         if reason == EXCEPTION:

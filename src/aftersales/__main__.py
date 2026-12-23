@@ -13,7 +13,7 @@ from .shop import VN
 from .web import build_app
 
 RESULTS = evaluate.EVAL / "results"
-SEED = 12
+SEED = 13
 
 
 def demo(port: int, live: bool) -> None:

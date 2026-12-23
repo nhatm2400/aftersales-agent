@@ -11,7 +11,7 @@ from base64 import b64encode
 from .gemini import LLM, LLMError
 from .rules import POLICIES
 from .shop import CUSTOMER, NOTICE, STAFF, Shop
-from .texts import LANGUAGES, STYLES, language_of, notice
+from .texts import LANGUAGES, STYLES, language_of, named_in, notice
 from .tools import TOOLS, run
 
 MAX_STEPS = 6  # số lần gọi mô hình cho một tin nhắn của khách
@@ -55,10 +55,14 @@ NO_OPTIONS = (
 )
 
 
-def spoken(shop: Shop, chat_id: str) -> str:
-    """Tiếng của tin mới nhất. Tin chỉ có mã đơn hay ảnh thì theo tiếng đang dùng."""
+def spoken(shop: Shop, chat_id: str) -> tuple[str, set[str]]:
+    """Tiếng của tin mới nhất, và những tiếng khách có nhắc tên.
+
+    Tin chỉ có mã đơn hay ảnh thì theo tiếng đang dùng.
+    """
     said = [m["text"] for m in shop.messages(chat_id) if m["role"] == CUSTOMER]
-    return language_of(said[-1]) or shop.status(chat_id)["language"]
+    language = language_of(said[-1]) or shop.status(chat_id)["language"]
+    return language, named_in(" ".join(said))
 
 
 def prompt(shop: Shop, chat_id: str, language: str) -> str:
@@ -109,14 +113,14 @@ def ask(shop: Shop, llm: LLM, chat_id: str, task: str, *request) -> dict:
     return content
 
 
-def unsendable(args: dict, language: str, warned: bool) -> str:
+def unsendable(args: dict, language: str, named: set[str], warned: bool) -> str:
     """Vì sao câu trả lời này chưa gửi cho khách được, hoặc chuỗi rỗng nếu gửi được."""
     used, text = args.get("language"), str(args.get("text") or "")
     if used not in LANGUAGES or not text.strip():
         return f"needs a text and a language from {', '.join(LANGUAGES)}"
     if language_of(text) not in ("", used):
         return f"the text is not in {LANGUAGES[used]}"
-    if used != language and not warned:  # nói lại lần nữa thì tin là khách đã xin đổi tiếng
+    if used not in {language, *named} and not warned:  # nói lại lần nữa thì tin là khách đã xin
         return f"the customer writes {LANGUAGES[language]}, reply in it unless they asked otherwise"
     return ""
 
@@ -126,7 +130,7 @@ def answer(shop: Shop, llm: LLM, chat_id: str) -> None:
     contents = history(shop, chat_id)
     if len(shop.messages(chat_id)) > MAX_MESSAGES:
         return give_up(shop, chat_id)
-    language, warned = spoken(shop, chat_id), False
+    (language, named), warned = spoken(shop, chat_id), False
     system = prompt(shop, chat_id, language)
     for _ in range(MAX_STEPS):
         content = ask(shop, llm, chat_id, "answer", system, contents, TOOLS)
@@ -140,7 +144,7 @@ def answer(shop: Shop, llm: LLM, chat_id: str) -> None:
                 result = run(shop, chat_id, call["name"], args)
             elif others:  # câu này viết khi chưa biết kết quả
                 result = {"refused": "not sent, read the other results first and then reply"}
-            elif problem := unsendable(args, language, warned):
+            elif problem := unsendable(args, language, named, warned):
                 warned, result = True, {"refused": f"not sent, {problem}"}
             else:
                 shop.say(chat_id, "agent", str(args["text"]).strip(), language=args["language"])

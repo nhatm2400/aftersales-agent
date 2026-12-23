@@ -1,7 +1,7 @@
 import pytest
 
 from aftersales.evaluate import EVAL, load_cases
-from aftersales.texts import language_of
+from aftersales.texts import language_of, named_in
 
 
 @pytest.mark.parametrize(
@@ -23,6 +23,13 @@ from aftersales.texts import language_of
 )
 def test_the_language_of_one_message(text, language):
     assert language_of(text) == language
+
+
+def test_languages_called_by_name():
+    assert named_in("Please answer me in Vietnamese") == {"vi"}
+    assert named_in("Trả lời mình bằng Tiếng Anh nhé") == {"en"} == named_in("noi tieng anh di")
+    assert named_in("My Vietnamese is bad, English please") == {"vi", "en"}
+    assert named_in("Đơn của anh chưa có mã") == set()
 
 
 def test_every_first_message_for_tuning_is_recognised():

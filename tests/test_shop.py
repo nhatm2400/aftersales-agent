@@ -106,11 +106,14 @@ def test_the_right_account_must_come_from_the_customer(store):
     chat, order = store.enter("wrong_account")
     phone = store.samples["wrong_account"]["phone"]
     store.shop.say(chat, "customer", f"Mình gõ nhầm ID, đơn {order}, sđt {phone}")
-    for guess in (phone, "37987610", "---"):  # mô hình thật từng lấy số điện thoại làm ID
-        with pytest.raises(Refused, match="has not written"):
+    # Mô hình thật từng lấy số điện thoại, và cả hai chữ "nhầm ID", làm ID.
+    for guess in (phone, "nhầm ID", order, "37987610", "---"):
+        with pytest.raises(Refused, match="must be a number the customer wrote"):
             store.shop.request_recovery(chat, order, guess)
     store.shop.say(chat, "customer", "ID đúng là 3798 7610")
-    assert store.shop.request_recovery(chat, order, "37987610")["account"] == "37987610"
+    with pytest.raises(Refused, match="must be a number the customer wrote"):
+        store.shop.request_recovery(chat, order, "3798761")  # thiếu một chữ số
+    assert store.shop.request_recovery(chat, order, "3798-7610")["account"] == "37987610"
 
 
 def test_the_customer_can_correct_the_account_until_staff_act(store):
