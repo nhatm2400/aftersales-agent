@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tiệm Thẻ Mẫu</title>
+<link rel="stylesheet" href="/page/style.css">
+</head>
+<body class="customer-page">
+<header>
+  <div class="title"><h1>Tiệm Thẻ Mẫu</h1><p id="status" class="soft small" role="status"></p></div>
+  <div class="switch" role="group" aria-label="Ngôn ngữ, language">
+    <button type="button" data-lang="vi">Tiếng Việt</button><button type="button" data-lang="en" lang="en">English</button>
+  </div>
+  <button id="again" type="button"></button>
+  <a id="desk" class="button" href="/desk"></a>
+</header>
+<main>
+  <section id="talk">
+    <ol id="log" class="talk" role="log" aria-live="polite"></ol>
+    <form id="write">
+      <div id="picked" hidden></div>
+      <div class="row">
+        <input id="image" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <button id="attach" type="button"></button>
+        <textarea id="text" rows="1" maxlength="2000"></textarea>
+        <button id="send" class="main"></button>
+      </div>
+    </form>
+  </section>
+  <aside id="samples" hidden></aside>
+</main>
+<div id="toast" role="alert" hidden></div>
+<script src="/page/chat.js" type="module"></script>
+</body>
+</html>

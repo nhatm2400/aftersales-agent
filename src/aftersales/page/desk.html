@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Bàn duyệt</title>
+<link rel="stylesheet" href="/page/style.css">
+</head>
+<body class="desk-page">
+<header>
+  <div class="title"><h1>Bàn duyệt</h1><p id="status" class="soft small" role="status"></p></div>
+  <label class="who-am-i">Nhân viên <input id="actor" autocomplete="name" maxlength="60"></label>
+  <a class="button" href="/">Trang của khách</a>
+</header>
+<main>
+  <nav id="queue" aria-label="Việc cần xử lý"></nav>
+  <article id="case" tabindex="-1" aria-label="Chi tiết"></article>
+  <aside id="side" aria-label="Trò chuyện với khách" hidden>
+    <ol id="log" class="talk"></ol>
+    <p id="spent"></p>
+    <form id="write">
+      <label for="text" id="write-label"></label>
+      <textarea id="text" rows="2" maxlength="2000"></textarea>
+      <div>
+        <label class="check" id="as-is-label"><input id="as-is" type="checkbox"> Gửi nguyên văn, không dịch</label>
+        <button id="send">Gửi cho khách</button>
+      </div>
+    </form>
+  </aside>
+</main>
+<div id="toast" role="alert" hidden></div>
+<script src="/page/desk.js" type="module"></script>
+</body>
+</html>

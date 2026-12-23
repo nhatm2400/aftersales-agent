@@ -1,0 +1,29 @@
+[project]
+name = "aftersales-agent"
+version = "0.1.0"
+description = "Agent chăm sóc khách sau mua bằng tiếng Việt và tiếng Anh; code giữ chính sách, con người duyệt tiền"
+requires-python = ">=3.11"
+dependencies = ["starlette>=1", "uvicorn>=0.30"]
+
+[project.optional-dependencies]
+dev = ["httpx2>=2", "pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aftersales = ["page/*", "page/receipts/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
