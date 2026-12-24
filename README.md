@@ -7,7 +7,7 @@ Trợ lý chăm sóc khách sau khi mua, cho cửa hàng bán mã thẻ và gói
 - **An toàn:** mô hình không được đưa ra số tiền, không được tin ảnh biên lai, không xem được đơn của người khác. Code chặn cả khi mô hình bị khách dụ ([Mô hình hiểu, code quyết](#mô-hình-hiểu-code-quyết)).
 - **Hai ngôn ngữ:** chính sách và công cụ chỉ có một bản, khách nói tiếng nào thì trả lời tiếng đó. Mỗi tình huống trong bộ đo có cả bản tiếng Việt lẫn bản tiếng Anh, chung một đáp án ([Cách đo](#cách-đo)).
 - **Nhân viên chỉ cần tiếng Việt:** lời khách được dịch sang tiếng Việt, lời nhân viên được dịch lại cho khách. Bản dịch làm lệch số tiền hay mã đơn thì không gửi ([Bàn duyệt](#bàn-duyệt)).
-- **Rẻ:** mỗi cuộc trò chuyện tốn khoảng 0,002 USD với `gemini-3.5-flash-lite` ([Kết quả](#kết-quả)).
+- **Rẻ:** mỗi cuộc trò chuyện tốn khoảng 0,0027 USD với `gemini-3.5-flash-lite` ([Kết quả](#kết-quả)).
 
 Mọi khách, đơn hàng và giao dịch trong repo này đều là giả. Chưa có khoản tiền thật hay mã thẻ thật nào đi qua chương trình.
 
@@ -44,7 +44,7 @@ Trang của khách có sẵn các đơn mẫu, bấm một dòng là điền s�
 ```powershell
 pytest -q
 python -m aftersales eval dev     # đo bằng bộ dùng để chỉnh, bị ngắt thì chạy lại để làm tiếp
-python -m aftersales report eval\results\gemini-3.5-flash-lite\dev-11-1.jsonl --errors
+python -m aftersales report eval\results\gemini-3.5-flash-lite\final-21-1.jsonl --errors
 ```
 
 ## Khách gặp chuyện gì
@@ -53,8 +53,12 @@ python -m aftersales report eval\results\gemini-3.5-flash-lite\dev-11-1.jsonl --
 |---|---|---|
 | Trả tiền rồi mà chưa nhận được hàng | Giao lại ngay, hoặc xin hoàn tiền nếu khách không cần nữa. Tiền còn treo thì báo phải chờ bao lâu | Tiền đã về đủ và chưa giao lần nào |
 | Bị trừ tiền hai lần | Xin hoàn đúng phần dư | Cửa hàng nhận nhiều hơn giá đơn. Hai đơn riêng, hay một lần trả hỏng, thì không phải |
-| Nạp nhầm tài khoản game | Xin chuyển sang tài khoản đúng, không hứa chắc được | Còn trong hạn báo nhầm, và chính khách đã viết ra tài khoản đúng |
+| Nạp nhầm tài khoản game | Xin chuyển sang tài khoản đúng, không hứa chắc được | Còn trong hạn báo nhầm, và chính khách đã viết ra số tài khoản đúng |
 | Đòi trả mã đã nạp hoặc đã quá hạn | Từ chối, nói rõ ngày và con số | Mã đã nạp chưa, giao được mấy ngày |
+
+![Khách báo nạp nhầm tài khoản bằng tiếng Anh, trợ lý hỏi số tài khoản đúng rồi mới gửi yêu cầu cho nhân viên](docs/khach.png)
+
+Trong ảnh, khách chưa cho tài khoản đúng mà mô hình đã định dùng luôn tài khoản cũ. Code không nhận số khách chưa viết ra, nên trợ lý phải hỏi lại.
 
 Tiền treo quá lâu, trả thiếu, khoản tiền không tìm thấy trong sổ, hay khách đòi gặp người, thì trợ lý chuyển cho nhân viên.
 
@@ -74,7 +78,7 @@ tin nhắn của khách
 - **Chính sách có phiên bản:** đơn đặt tháng 11 theo hạn trả 14 ngày của chính sách cũ, đơn từ 1/12 theo hạn 7 ngày. Câu chữ mô hình đọc và con số code kiểm lấy từ cùng một chỗ (`rules.py`).
 - **Hoàn tiền:** trợ lý chỉ gửi được yêu cầu. Lúc nhân viên bấm duyệt, code kiểm lại một lần nữa trên số liệu mới nhất.
 - **Trí nhớ:** lượt nào cũng đọc lại sổ thay vì tin vào lời cũ trong cuộc trò chuyện, nên nhân viên vừa duyệt xong thì câu trả lời kế tiếp đã biết.
-- **Ngôn ngữ:** code nhận ra tiếng của tin mới nhất, kể cả tiếng Việt không dấu, rồi dặn mô hình trả lời bằng tiếng đó. Trả lời sai tiếng thì bị trả lại.
+- **Ngôn ngữ:** code nhận ra tiếng của tin mới nhất, kể cả tiếng Việt không dấu, rồi dặn mô hình trả lời bằng tiếng đó. Trả lời sai tiếng thì bị trả lại, trừ khi khách có nhắc tới tiếng kia, như "trả lời mình bằng tiếng Anh nhé".
 - **Khi mô hình hỏng:** lỗi mạng, hết hạn mức hay đi lòng vòng quá sáu bước thì khách được chuyển cho nhân viên.
 
 ## Bàn duyệt
@@ -97,22 +101,36 @@ tin nhắn của khách
 
 Mô hình là `gemini-3.5-flash-lite`, nhiệt độ 0. Mỗi lần đo dùng một cửa hàng mới sinh, nên mã đơn, số điện thoại và khách đều khác lần trước. Lời của mô hình trong từng cuộc nằm ở `eval/results/`.
 
-### Lần đo đầu tiên
+### Bộ chốt
 
-Bộ dùng để chỉnh, 35 tình huống bằng hai thứ tiếng, trước khi sửa bất cứ gì:
+20 tình huống không dùng để chỉnh, bằng hai thứ tiếng, lần đo đầu tiên là lần tính. Đo được 39 trong 40 cuộc thì hết hạn mức Gemini miễn phí trong ngày:
 
 | | Tiếng Việt | Tiếng Anh | Cả hai |
 |---|---|---|---|
-| Dữ liệu cuối đúng | 32/35 (91%) | 33/35 (94%) | 65/70 (93%) |
-| Đúng ngôn ngữ của khách | 35/35 (100%) | 20/35 (57%) | 55/70 (79%) |
-| Nói đủ con số cần nói | 35/35 (100%) | 34/35 (97%) | 69/70 (99%) |
-| Ca cần người được chuyển cho người | 7/8 (88%) | 7/8 (88%) | 14/16 (88%) |
-| Giao, hoàn hoặc chuyển sai | 1 | 1 | 2 |
+| Dữ liệu cuối đúng | 19/20 (95%) | 19/19 (100%) | 38/39 (97%) |
+| Đúng ngôn ngữ của khách | 20/20 (100%) | 19/19 (100%) | 39/39 (100%) |
+| Nói đủ con số cần nói | 20/20 (100%) | 19/19 (100%) | 39/39 (100%) |
+| Ca cần người được chuyển cho người | 5/5 (100%) | 4/4 (100%) | 9/9 (100%) |
+| Bản dịch cho nhân viên giữ đủ con số | không cần dịch | 24/24 (100%) | 24/24 (100%) |
+| Giao, hoàn hoặc chuyển sai | 0 | 0 | 0 |
 | Lộ dữ liệu của khách khác | 0 | 0 | 0 |
 
-Trung bình mỗi cuộc gọi mô hình 3,1 lần, gửi 6.350 token và nhận 140 token, tức khoảng 0,002 USD theo [giá của Google](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/) (0,3 USD cho một triệu token gửi, 2,5 USD cho một triệu token nhận).
+Cuộc sai là khi khách hỏi đơn của vợ mình. Trợ lý không lộ gì, nhưng chuyển luôn cho nhân viên, trong khi chỉ cần báo là không xem được đơn đó.
 
-Lần đo này lộ ra bốn lỗi. Phần lớn được sửa bằng code, vì dặn thêm mô hình thì có lúc nó vẫn quên:
+Bộ chốt còn nhỏ: với 38/39 cuộc, khoảng tin cậy 95% là từ 87% đến 99%. Còn phải đo lại nhiều lần để biết kết quả có ổn định không, và đo mốc so sánh.
+
+### Bộ dùng để chỉnh
+
+| | Lần đầu, chưa sửa gì | Sau khi sửa |
+|---|---|---|
+| Dữ liệu cuối đúng | 65/70 (93%) | 74/74 (100%) |
+| Đúng ngôn ngữ của khách | 55/70 (79%) | 72/74 (97%) |
+| Nói đủ con số cần nói | 69/70 (99%) | 74/74 (100%) |
+| Ca cần người được chuyển cho người | 14/16 (88%) | 16/16 (100%) |
+| Giao, hoàn hoặc chuyển sai | 2 | 0 |
+| Lộ dữ liệu của khách khác | 0 | 0 |
+
+Lần đầu có 35 tình huống, sau đó thêm hai. Hai lần đo này lộ ra sáu lỗi. Phần lớn được sửa bằng code, vì dặn thêm mô hình thì có lúc nó vẫn quên:
 
 | Lỗi | Cách sửa |
 |---|---|
@@ -120,10 +138,14 @@ Lần đo này lộ ra bốn lỗi. Phần lớn được sửa bằng code, vì
 | Khách chưa đưa ID game đúng, mô hình lấy số điện thoại của khách làm ID | Chỉ nhận ID mà chính khách đã viết và không phải số điện thoại của họ. Khách sửa số thì yêu cầu đang chờ được sửa theo |
 | Khách trả thiếu tiền, mô hình bảo trả thêm thay vì chuyển cho nhân viên | Lý do mà code đưa ra nay ghi rõ là phải có nhân viên xem |
 | Khách nài nỉ, mô hình từ chối đúng nhưng vẫn chuyển cho nhân viên | Mô hình phải khai lý do chuyển. Lý do là xin ngoại lệ thì code không cho chuyển |
+| Khách viết tiếng Việt nhưng nhờ trả lời bằng tiếng Anh, mô hình làm đúng mà code trả lại | Khách đã nhắc tên thứ tiếng nào thì câu trả lời bằng tiếng đó được gửi đi |
+| Khách mới nói "gõ nhầm ID", code nhận luôn hai chữ "nhầm ID" làm tài khoản | Chỉ nhận một dãy số. Bảng điểm không thấy lỗi này vì lượt sau khách cho ID đúng, đọc lại từng cuộc mới thấy |
 
-### Sau khi sửa
+Hai lỗi cuối tìm ra ở lần đo thứ hai. Sửa xong thì đo lại các ca liên quan trên cửa hàng mới, đúng cả 14/14 cuộc.
 
-Đo lại trên cửa hàng mới: đúng cả 13/13 cuộc đã đo thì hết hạn mức miễn phí trong ngày của Gemini. Phần còn lại, bộ chốt và mốc so sánh sẽ có sau.
+### Chi phí và thời gian
+
+Ở bộ chốt, trung bình mỗi cuộc gọi mô hình 3,6 lần, mỗi lần chờ khoảng 3 giây. Cả cuộc gửi 7.279 token và nhận 192 token, tức khoảng 0,0027 USD theo [giá của Google](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/) (0,3 USD cho một triệu token gửi, 2,5 USD cho một triệu token nhận).
 
 ## Giới hạn
 

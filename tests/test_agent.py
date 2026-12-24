@@ -84,8 +84,16 @@ def test_the_reply_follows_the_language_of_the_customer(store):
 
 
 def test_a_customer_may_ask_for_another_language(store):
+    hello = reply("Chào bạn, mình xem đơn rồi nhé.")
+    llm = Script(hello, hello)  # lượt sau khách vẫn viết tiếng Anh, nhưng đã xin tiếng Việt
+    turns = "Can you please reply to me in Vietnamese?", "Thanks, what is the status of my order?"
+    _, messages = talk(store, llm, *turns, language="en")
+    assert [m["text"][:8] for m in messages[1::2]] == ["Chào bạn"] * 2
+
+
+def test_a_model_that_insists_on_another_language_is_believed(store):
     llm = Script(*[reply("Chào bạn, mình xem đơn rồi nhé.")] * 2)
-    _, messages = talk(store, llm, "Can you please reply to me in Vietnamese?", language="en")
+    _, messages = talk(store, llm, "Can you please reply to me in my mother tongue?", language="en")
     assert messages[-1]["text"].startswith("Chào bạn")
 
 

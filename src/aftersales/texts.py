@@ -9,6 +9,8 @@ STYLES = {
     "en": "English",
 }
 
+NAMES = {"vi": re.compile("vietnamese|ti[eế]ng vi[eệ]t"), "en": re.compile("english|ti[eế]ng anh")}
+
 # Những chữ cái chỉ tiếng Việt mới có, để không nhầm với "está" hay "café".
 VIETNAMESE = re.compile("[ăđơưĩũ\u1ea0-\u1ef9]")
 # Chữ hay gặp trong tiếng Việt gõ không dấu và trong tiếng Anh. Không kể những chữ có ở cả hai,
@@ -34,6 +36,12 @@ def language_of(text: str) -> str:
     if max(vi, en) < 2 or max(vi, en) < 2 * min(vi, en):
         return ""
     return "vi" if vi > en else "en"
+
+
+def named_in(text: str) -> set[str]:
+    """Những thứ tiếng được gọi tên: "answer in Vietnamese", nhưng cũng có thể là "I can't read
+    Vietnamese", nên chỉ biết là khách có nhắc tới, còn khách muốn gì thì để mô hình đọc."""
+    return {code for code, name in NAMES.items() if name.search(text.lower())}
 
 
 NOTICES = {
